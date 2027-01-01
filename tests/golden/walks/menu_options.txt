@@ -1,0 +1,1 @@
+30 esc 5 down 5 enter 5 down 5 down 5 enter 5 down 5 left 5 left 5 esc 5 esc 5 esc 5 enter 5 enter 5 esc 5 esc 30 -f12

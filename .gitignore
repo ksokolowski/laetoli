@@ -1,0 +1,9 @@
+build/
+game_data
+game_data_cd
+.DS_Store
+*.profraw
+/laetoli-*.dmg
+/laetoli-*.zip
+/laetoli-*.AppImage
+/laetoli-*.AppImage.zsync

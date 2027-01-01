@@ -1,0 +1,185 @@
+# The release: a v* tag builds Windows, macOS and Linux, tests each, and makes a draft release with SHA256SUMS.txt and the
+# CHANGELOG's section as its notes. A push to ci/pre-tag-dry-run, or workflow_dispatch, builds and tests and
+# publishes nothing: the dry run before a tag. The push is there because GitHub takes a dispatch only once this file is on the
+# default branch. The PortMaster zip is built on the owner's Mac and attached to the draft by hand. Unsigned, as SIGNING.md says.
+# Every job is guarded to GitHub: the private host reads .github/workflows/ too.
+name: release
+on:
+  push:
+    tags: ['v*']
+    branches: ['ci/pre-tag-dry-run']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SDL_VIDEODRIVER: dummy
+  SDL_AUDIODRIVER: dummy
+
+jobs:
+  linux:
+    if: github.server_url == 'https://github.com'
+    # The AppImage's glibc floor is the build's, so the build is a digest-pinned ubuntu:22.04 (glibc 2.35, SDL2 2.0.20), not a
+    # runner label that GitHub retires: moving to 24.04 would drop Ubuntu 22.04 and Mint 21 in an edit that reads like
+    # housekeeping. build_appimage_linux.sh asserts the floor from the result.
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:22.04@sha256:0e0a0fc6d18feda9db1590da249ac93e8d5abfea8f4c3c0c849ce512b5ef8982
+    steps:
+      # git before checkout: without it checkout downloads a tarball with no .git, and the build ID says "unknown".
+      - name: git
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq git
+      - uses: actions/checkout@v7
+      # The container is root over the runner user's workspace, and git refuses it ("dubious ownership"): "unknown" again.
+      - name: Trust the workspace
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Toolchain
+        run: |
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq cmake ninja-build g++ libsdl2-dev libasound2-dev file curl \
+            ca-certificates appstream zsync
+      - name: Configure
+        run: cmake --preset release
+      - name: Build
+        run: cmake --build --preset release --parallel 4 --target all tests
+      - name: Test
+        run: ctest --preset release -j 4
+      - name: AppImage
+        run: bash packaging/build_appimage_linux.sh --release
+      # A release names its commit, cleanly: "unknown" is a build with no git history, "-dirty" one changed before it was built.
+      - name: The AppImage names its commit
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: |
+          art=$(ls laetoli-*-x86_64.AppImage)
+          v=$("./${art}" --version)
+          echo "${v}"
+          case "${v}" in
+            *"(unknown)"*) echo "::error::the build ID is unknown: no git history in the build"; exit 1 ;;
+            *-dirty*) echo "::error::the build ID is -dirty: tracked files changed before the build"; exit 1 ;;
+          esac
+      # Made here too, so that a dry run has tried it before a tag does.
+      - name: The release's notes
+        run: sh packaging/release_notes.sh "$(sh scripts/check_version.sh | sed 's/.*OK, //')" "${GITHUB_REPOSITORY}"
+      - name: What's inside
+        run: |
+          art=$(ls laetoli-*-x86_64.AppImage)
+          "./${art}" --appimage-extract > /dev/null
+          find squashfs-root -type f -o -type l | sort
+          rm -rf squashfs-root
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            laetoli-*-x86_64.AppImage
+            laetoli-*-x86_64.AppImage.zsync
+          if-no-files-found: error
+
+  # MSVC 14.44, as the private Windows runner pins: the static runtime, and SDL2.dll from the official VC package beside the exe.
+  windows:
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: MSVC
+        shell: pwsh
+        run: ./packaging/windows/msvc_env.ps1 14.44
+      - name: SDL2 (VC package, pinned)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip -OutFile sdl2.zip
+          $h = (Get-FileHash sdl2.zip -Algorithm SHA256).Hash
+          if ($h -ne 'AF347939395A58B365846AAEA27391E69F9EC9D4DD650D6AC40802159B418A6E') { throw "SDL2 VC checksum mismatch: $h" }
+          Expand-Archive sdl2.zip -DestinationPath .
+      - name: Configure
+        shell: cmd
+        run: cmake --preset release -DCMAKE_PREFIX_PATH=%CD%\SDL2-2.32.10\cmake
+      - name: Build
+        shell: cmd
+        run: cmake --build --preset release --parallel 4 --target all tests
+      # The shell tests run under Git's sh.
+      - name: Test
+        shell: bash
+        run: ctest --preset release -j 4
+      - name: Zip
+        shell: bash
+        run: sh packaging/package_windows.sh
+      - name: The exe names its commit
+        shell: bash
+        run: |
+          v=$(./build/release/laetoli.exe --version)
+          echo "${v}"
+          case "${v}" in *"(unknown)"*|*-dirty*) echo "::error::the build ID isn't a clean commit"; exit 1 ;; esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: laetoli-*-windows-x86_64.zip
+          if-no-files-found: error
+
+  # One dmg for both architectures. The tests run the arm64 half here; macos-intel runs them on Intel.
+  macos:
+    if: github.server_url == 'https://github.com'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: dmg
+        run: sh packaging/make_dmg_macos.sh
+      - name: Test (arm64)
+        run: |
+          cmake --build build/universal --parallel 3 --target tests
+          ctest --test-dir build/universal --output-on-failure -j 3
+      - name: The app names its commit
+        run: |
+          v=$(build/universal/dmg/Laetoli.app/Contents/MacOS/laetoli --version)
+          echo "${v}"
+          case "${v}" in *"(unknown)"*|*-dirty*) echo "::error::the build ID isn't a clean commit"; exit 1 ;; esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: laetoli-*-macos-universal.dmg
+          if-no-files-found: error
+
+  macos-intel:
+    if: github.server_url == 'https://github.com'
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      # The SDL2 the dmg links in. Not Homebrew's: it has no prebuilt packages for Intel Macs, and compiled CMake for half an hour.
+      # Ninja and CMake are the runner's own.
+      - name: SDL2 (static, pinned)
+        run: sh packaging/build_universal_sdl2.sh "${PWD}/build/universal-sdl2"
+      - name: Configure
+        run: |
+          cmake --preset release -DLAETOLI_STATIC_SDL=ON -DSDL2_DIR="${PWD}/build/universal-sdl2/lib/cmake/SDL2" \
+            -DCMAKE_PREFIX_PATH="${PWD}/build/universal-sdl2"
+      - name: Build
+        run: cmake --build --preset release --parallel 3 --target all tests
+      - name: Test
+        run: ctest --preset release -j 3
+
+  release:
+    if: github.server_url == 'https://github.com' && startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos, macos-intel]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag is the version built
+        run: sh scripts/check_version.sh "${GITHUB_REF_NAME}"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Notes
+        run: |
+          sh packaging/release_notes.sh "${GITHUB_REF_NAME#v}" "${GITHUB_REPOSITORY}" > body.md
+          cat body.md
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" --draft --title "Laetoli ${GITHUB_REF_NAME}" --notes-file body.md dist/*

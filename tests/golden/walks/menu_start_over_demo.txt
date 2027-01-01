@@ -1,0 +1,1 @@
+100 esc 5 right 5 enter 300 enter 400 -f12

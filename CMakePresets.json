@@ -1,0 +1,28 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {"major": 3, "minor": 21, "patch": 0},
+  "configurePresets": [
+    {"name": "release", "generator": "Ninja", "binaryDir": "${sourceDir}/build/release",
+     "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}},
+    {"name": "asan", "generator": "Ninja", "binaryDir": "${sourceDir}/build/asan",
+     "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "LAETOLI_SANITIZE": "ON", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}},
+    {"name": "gcc", "generator": "Ninja", "binaryDir": "${sourceDir}/build/gcc",
+     "cacheVariables": {"CMAKE_BUILD_TYPE": "Release", "CMAKE_C_COMPILER": "$env{LAETOLI_GCC}", "CMAKE_CXX_COMPILER": "$env{LAETOLI_GXX}"}},
+    {"name": "fuzz", "generator": "Ninja", "binaryDir": "${sourceDir}/build/fuzz",
+     "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "LAETOLI_SANITIZE": "ON", "LAETOLI_FUZZ": "ON", "CMAKE_EXPORT_COMPILE_COMMANDS": "OFF"}},
+    {"name": "coverage", "generator": "Ninja", "binaryDir": "${sourceDir}/build/coverage",
+     "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_FLAGS": "-fprofile-instr-generate -fcoverage-mapping", "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"}}
+  ],
+  "buildPresets": [
+    {"name": "release", "configurePreset": "release"},
+    {"name": "asan", "configurePreset": "asan"},
+    {"name": "gcc", "configurePreset": "gcc"},
+    {"name": "fuzz", "configurePreset": "fuzz"},
+    {"name": "coverage", "configurePreset": "coverage"}
+  ],
+  "testPresets": [
+    {"name": "release", "configurePreset": "release", "output": {"outputOnFailure": true}},
+    {"name": "asan", "configurePreset": "asan", "output": {"outputOnFailure": true}},
+    {"name": "gcc", "configurePreset": "gcc", "output": {"outputOnFailure": true}}
+  ]
+}

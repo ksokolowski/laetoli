@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Stricter than the first game's: its limits were set to flag monsters that already existed, and these
+# are to stop them forming. Variables is the live-state width that made its drivers hard to read.
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  performance-*,
+  -performance-enum-size,
+  clang-analyzer-*,
+  misc-definitions-in-headers,
+  misc-redundant-expression,
+  misc-unused-alias-decls,
+  misc-unused-using-decls,
+  misc-unused-parameters,
+  misc-const-correctness,
+  readability-function-size,
+  readability-function-cognitive-complexity,
+  readability-misleading-indentation,
+  readability-redundant-control-flow,
+  readability-else-after-return,
+  readability-simplify-boolean-expr,
+  readability-make-member-function-const,
+  readability-non-const-parameter,
+  readability-duplicate-include,
+  cppcoreguidelines-pro-type-member-init,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-using
+CheckOptions:
+  readability-function-size.LineThreshold: 80
+  readability-function-size.StatementThreshold: 80
+  readability-function-size.BranchThreshold: 20
+  readability-function-size.ParameterThreshold: 7
+  readability-function-size.NestingThreshold: 5
+  readability-function-size.VariableThreshold: 15
+  readability-function-cognitive-complexity.Threshold: 25
+  readability-function-cognitive-complexity.IgnoreMacros: true
+  readability-simplify-boolean-expr.SimplifyDeMorgan: false
+HeaderFilterRegex: '^.*/src/(formats|core|systems|presentation|app)/.*\.hpp$'
+WarningsAsErrors: ''

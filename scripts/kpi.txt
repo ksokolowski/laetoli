@@ -1,0 +1,9 @@
+cognitive complexity, worst: 25 scale2x
+functions over 15: 51
+comment ratio: 0.10
+largest file: 587 src/systems/level.cpp
+main.cpp lines: 100
+raw places: 615
+files 252, include edges 779, average fan-out 3.1
+highest includes: 22 src/app/window_play.cpp
+types 188, mean CBO 1.9, max 34

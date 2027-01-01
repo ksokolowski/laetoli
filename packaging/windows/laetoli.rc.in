@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// laetoli.exe's icon and version, filled by CMake's configure_file. The icon's path is absolute, as rc resolves a relative one
+// from where it runs. The strings are ASCII: rc's code page handling differs between compilers.
+1 ICON "@LAETOLI_ICO_PATH@"
+
+1 VERSIONINFO
+FILEVERSION     @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION  @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          0x40004L
+FILETYPE        0x1L
+FILESUBTYPE     0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "ProductName",      "Laetoli"
+            VALUE "FileDescription",  "Laetoli"
+            VALUE "FileVersion",      "@PROJECT_VERSION@"
+            VALUE "ProductVersion",   "@PROJECT_VERSION@"
+            VALUE "InternalName",     "laetoli"
+            VALUE "OriginalFilename", "laetoli.exe"
+            VALUE "CompanyName",      "Krzysztof Sokolowski"
+            VALUE "LegalCopyright",   "Copyright (C) 2026 Krzysztof Sokolowski. GPL-3.0-or-later."
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

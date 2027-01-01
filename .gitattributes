@@ -1,0 +1,16 @@
+# LF everywhere, on every checkout: Git for Windows converts to CRLF by default (core.autocrlf), and then sh reads a CR on
+# every line and the tests compare goldens, hashes and key walks byte for byte.
+* text=auto eol=lf
+*.png binary
+*.ttf binary
+*.ico binary
+*.icns binary
+
+# Left out of a public export (git archive), each for a reason; scripts/check_export.sh holds the same list and fails if one
+# ships. The agents' instructions point at the research notes. The gitea workflows and the pre-push hook, which reads their
+# verdicts, name the private CI's hosts and runner. check_export.sh's own patterns name the owner's machines.
+CLAUDE.md export-ignore
+.gitea/ export-ignore
+.gitea/** export-ignore
+scripts/hooks/pre-push export-ignore
+scripts/check_export.sh export-ignore

@@ -1,0 +1,7 @@
+native 2 widescreen 341x200 all - 041f05330641572b
+native 2 classic 341x200 all - a0f336036f43d1e1
+omniscale 2 widescreen 341x200 all - 54d820b2efe293a8
+omniscale 2 classic 341x200 all - ad71219f32abcb8e
+xbrf 2 widescreen 426x240 all - 37c276a22ead87ab
+xbrf 2 widescreen 426x240 all 2 37c276a22ead87ab
+xbrf 3 widescreen 341x200 1 - cbbf7d72bad877db

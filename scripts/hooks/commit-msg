@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Krzysztof Sokołowski
+# No AI co-authorship lines in a commit. scripts/check_commit_range.sh is the backstop.
+#
+# Install, once per clone: git config core.hooksPath scripts/hooks
+
+if grep -qiE 'Co-Authored-By|Generated with.*Claude' "$1"; then
+    echo "commit-msg hook: no Co-Authored-By or Generated-with lines here." >&2
+    grep -iE 'Co-Authored-By|Generated with.*Claude' "$1" >&2
+    exit 1
+fi
+exit 0

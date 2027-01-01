@@ -1,0 +1,57 @@
+# The public CI: the private gate's checks that need no game files, on Linux, and the sanitizers. Every job is guarded to GitHub,
+# as the private host reads .github/workflows/ too and would run them twice. A tag runs release.yml instead.
+name: ci
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SDL_VIDEODRIVER: dummy
+  SDL_AUDIODRIVER: dummy
+
+jobs:
+  build-and-lint:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake ninja-build g++ libsdl2-dev ripgrep shellcheck
+      - name: Content, version, layers and commit messages
+        run: |
+          sh scripts/check_tree.sh
+          sh scripts/check_version.sh
+          sh scripts/check_layers.sh
+          sh scripts/check_commit_range.sh HEAD
+          shellcheck -S error scripts/*.sh packaging/*.sh
+      - name: Configure
+        run: cmake --preset release -DLAETOLI_WERROR=ON
+      - name: Build
+        run: cmake --build --preset release --parallel 4 --target all tests
+      # Without the game's files the tests that need them skip.
+      - name: Test
+        run: ctest --preset release -j 4
+
+  sanitize:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake ninja-build g++ libsdl2-dev
+      - name: Configure
+        run: cmake --preset asan
+      - name: Build
+        run: cmake --build --preset asan --parallel 4 --target all tests
+      - name: Test
+        run: ctest --preset asan -j 4

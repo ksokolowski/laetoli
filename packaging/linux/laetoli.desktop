@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Laetoli
+Comment=A new engine for a 1993 caveman platformer, played from your own copy of the game
+Exec=laetoli
+Icon=laetoli
+Categories=Game;ArcadeGame;
+Terminal=false

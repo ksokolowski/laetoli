@@ -1,0 +1,2 @@
+# tool | text in the finding | why it stays
+shape_clones | wrap16 | wrap16 is 16-bit arithmetic, so a run of calls to it is an expression, not a ritual worth naming

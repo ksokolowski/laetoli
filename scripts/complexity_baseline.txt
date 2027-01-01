@@ -1,0 +1,7 @@
+# The complexity ratchet (scripts/check_tidy.sh --ratchet).  Every function
+# over a .clang-tidy size or cognitive-complexity threshold, with its numbers
+# and why it may be there.  A new entry, a moved number or a missing reason
+# fails the gate; `scripts/check_tidy.sh --ratchet-update` rewrites the
+# numbers and keeps the reasons.  A gain is locked in the same way.
+#
+# file function metric=value ...  # reason

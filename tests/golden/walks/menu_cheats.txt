@@ -1,0 +1,1 @@
+30 f7 5 right 5 up 5 up 5 up 5 enter 5 esc 30 esc 5 down 5 down 5 enter 5 down 5 down 5 down 5 down 5 down 5 right 5 right 5 enter 80 -f12
